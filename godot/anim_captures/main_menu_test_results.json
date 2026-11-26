@@ -136,6 +136,13 @@
 		{
 			"actual": "false",
 			"expected": "false",
+			"property": "missing_max_hp_rejected",
+			"result": "PASS",
+			"test": "SaveSchema_Semantic"
+		},
+		{
+			"actual": "false",
+			"expected": "false",
 			"property": "max_hp_lower_than_current_rejected",
 			"result": "PASS",
 			"test": "SaveSchema_Semantic"
@@ -143,7 +150,63 @@
 		{
 			"actual": "false",
 			"expected": "false",
-			"property": "unknown_class_rejected",
+			"property": "invented_class_mago_rejected",
+			"result": "PASS",
+			"test": "SaveSchema_Semantic"
+		},
+		{
+			"actual": "false",
+			"expected": "false",
+			"property": "class_id_mismatch_rejected",
+			"result": "PASS",
+			"test": "SaveSchema_Semantic"
+		},
+		{
+			"actual": "true",
+			"expected": "true",
+			"property": "class_guerrero_approved",
+			"result": "PASS",
+			"test": "SaveSchema_CanonicalClasses"
+		},
+		{
+			"actual": "true",
+			"expected": "true",
+			"property": "class_asesino_approved",
+			"result": "PASS",
+			"test": "SaveSchema_CanonicalClasses"
+		},
+		{
+			"actual": "true",
+			"expected": "true",
+			"property": "class_caballero_approved",
+			"result": "PASS",
+			"test": "SaveSchema_CanonicalClasses"
+		},
+		{
+			"actual": "true",
+			"expected": "true",
+			"property": "class_pistolero_approved",
+			"result": "PASS",
+			"test": "SaveSchema_CanonicalClasses"
+		},
+		{
+			"actual": "true",
+			"expected": "true",
+			"property": "class_gunblader_approved",
+			"result": "PASS",
+			"test": "SaveSchema_CanonicalClasses"
+		},
+		{
+			"actual": "true",
+			"expected": "true",
+			"property": "class_elemental_approved",
+			"result": "PASS",
+			"test": "SaveSchema_CanonicalClasses"
+		},
+		{
+			"actual": "false",
+			"expected": "false",
+			"property": "malformed_version_rejected",
 			"result": "PASS",
 			"test": "SaveSchema_Semantic"
 		},
@@ -151,6 +214,48 @@
 			"actual": "false",
 			"expected": "false",
 			"property": "incompatible_version_rejected",
+			"result": "PASS",
+			"test": "SaveSchema_Semantic"
+		},
+		{
+			"actual": "false",
+			"expected": "false",
+			"property": "invalid_timestamp_text_rejected",
+			"result": "PASS",
+			"test": "SaveSchema_Semantic"
+		},
+		{
+			"actual": "false",
+			"expected": "false",
+			"property": "invalid_timestamp_date_rejected",
+			"result": "PASS",
+			"test": "SaveSchema_Semantic"
+		},
+		{
+			"actual": "true",
+			"expected": "true",
+			"property": "valid_numeric_epoch_approved",
+			"result": "PASS",
+			"test": "SaveSchema_Semantic"
+		},
+		{
+			"actual": "false",
+			"expected": "false",
+			"property": "slot_mismatch_rejected_in_validation",
+			"result": "PASS",
+			"test": "SaveSchema_Semantic"
+		},
+		{
+			"actual": "3",
+			"expected": "3",
+			"property": "slot_mismatch_status_semantically_invalid",
+			"result": "PASS",
+			"test": "SaveSchema_Semantic"
+		},
+		{
+			"actual": "{  }",
+			"expected": "{  }",
+			"property": "slot_mismatch_load_game_returns_empty",
 			"result": "PASS",
 			"test": "SaveSchema_Semantic"
 		},
@@ -379,22 +484,22 @@
 			"test": "InputMap_Association"
 		},
 		{
-			"actual": "BtnOptions:<Button#40198211063>",
-			"expected": "BtnOptions:<Button#40198211063>",
+			"actual": "BtnOptions:<Button#42077259255>",
+			"expected": "BtnOptions:<Button#42077259255>",
 			"property": "ui_down_action_navigates",
 			"result": "PASS",
 			"test": "ActionSimulation_Navigation"
 		},
 		{
-			"actual": "BtnNewGame:<Button#40097547761>",
-			"expected": "BtnNewGame:<Button#40097547761>",
+			"actual": "BtnNewGame:<Button#41976595953>",
+			"expected": "BtnNewGame:<Button#41976595953>",
 			"property": "ui_up_action_navigates_back",
 			"result": "PASS",
 			"test": "ActionSimulation_Navigation"
 		},
 		{
-			"actual": "BtnOptions:<Button#40198211063>",
-			"expected": "BtnOptions:<Button#40198211063>",
+			"actual": "BtnOptions:<Button#42077259255>",
+			"expected": "BtnOptions:<Button#42077259255>",
 			"property": "key_down_shifts_focus",
 			"result": "PASS",
 			"test": "SimulatedKeyboard_RawEvents"
@@ -414,8 +519,8 @@
 			"test": "SimulatedKeyboard_RawEvents"
 		},
 		{
-			"actual": "BtnOptions:<Button#40198211063>",
-			"expected": "BtnOptions:<Button#40198211063>",
+			"actual": "BtnOptions:<Button#42077259255>",
+			"expected": "BtnOptions:<Button#42077259255>",
 			"property": "joy_dpad_down_shifts_focus",
 			"result": "PASS",
 			"test": "SimulatedGamepad_RawEvents"
@@ -482,14 +587,35 @@
 			"property": "save_dir_restored_to_default",
 			"result": "PASS",
 			"test": "SaveIsolation_Final"
+		},
+		{
+			"actual": "true",
+			"expected": "true",
+			"property": "mock_file_detected_preexisting",
+			"result": "PASS",
+			"test": "PreExistingCanary_Protection"
+		},
+		{
+			"actual": "{\n\t\"real_player_slot\": 1,\n\t\"hero\": \"Lucian_Preexisting\"\n}",
+			"expected": "{\n\t\"real_player_slot\": 1,\n\t\"hero\": \"Lucian_Preexisting\"\n}",
+			"property": "mock_file_never_overwritten",
+			"result": "PASS",
+			"test": "PreExistingCanary_Protection"
+		},
+		{
+			"actual": "true",
+			"expected": "true",
+			"property": "mock_file_never_deleted_on_cleanup",
+			"result": "PASS",
+			"test": "PreExistingCanary_Protection"
 		}
 	],
 	"fail": 0,
 	"isolated_test_dir": "user://test_saves/",
-	"pass": 69,
+	"pass": 87,
 	"production_save_dir_protected": "user://saves/",
 	"suite": "T5.A MainMenu Final Acceptance & Safety Test",
-	"timestamp": "2026-10-16T18:31:25",
-	"total_assertions": 69,
+	"timestamp": "2026-11-26T10:29:17",
+	"total_assertions": 87,
 	"verdict": "PASS"
 }

@@ -13,14 +13,41 @@ enum SaveStatus {
 
 const DEFAULT_SAVE_DIR: String = "user://saves/"
 const TEST_SAVE_DIR: String = "user://test_saves/"
-const SCHEMA_VERSION_PREFIX: String = "1."
-const CANONICAL_SCHEMA_VERSION: String = "1.0.0-fase5"
+## Mapeo canónico de clases verificado contra ingeniería inversa del MIDlet J2ME original
+## Fuentes: reverse/decompiled/dq.java (campo 'b'), t/c.tdf (strings 1..6) y hero/h0..h5
+const CANONICAL_CLASSES: Dictionary = {
+	0: "Guerrero",
+	1: "Asesino",
+	2: "Caballero",
+	3: "Pistolero",
+	4: "Gunblader",
+	5: "Elemental"
+}
 
 const VALID_CLASSES: Array[String] = [
-	"Asesino", "Guerrero", "Caballero", "Pistolero", "Elemental", "Gunblader"
+	"Guerrero", "Asesino", "Caballero", "Pistolero", "Gunblader", "Elemental"
+]
+
+const SCHEMA_VERSION_PREFIX: String = "1."
+const CANONICAL_SCHEMA_VERSION: String = "1.0.0-fase5"
+const RECOGNIZED_VERSIONS: Array[String] = [
+	"1.0.0", "1.0.0-fase5"
 ]
 
 static var _current_save_dir: String = DEFAULT_SAVE_DIR
+
+
+## Obtiene el ID numérico canónico original a partir del nombre de clase
+static func get_class_id_from_name(cname: String) -> int:
+	for cid in CANONICAL_CLASSES:
+		if CANONICAL_CLASSES[cid] == cname:
+			return cid
+	return -1
+
+
+## Obtiene el nombre canónico de clase a partir del ID numérico original
+static func get_class_name_from_id(class_id: int) -> String:
+	return CANONICAL_CLASSES.get(class_id, "")
 
 
 ## Configura un directorio de almacenamiento personalizado (ej. para aislar tests)
@@ -62,8 +89,14 @@ static func save_game(slot: int, data: Dictionary) -> bool:
 		data["version"] = CANONICAL_SCHEMA_VERSION
 		
 	# Completar valores de estado jugable por defecto si se omitieron
-	if not data.has("character_class"):
+	if not data.has("character_class") and not data.has("character_class_id"):
 		data["character_class"] = "Asesino"
+		data["character_class_id"] = 1
+	elif data.has("character_class") and not data.has("character_class_id"):
+		data["character_class_id"] = get_class_id_from_name(str(data["character_class"]))
+	elif data.has("character_class_id") and not data.has("character_class"):
+		data["character_class"] = get_class_name_from_id(int(data["character_class_id"]))
+		
 	if not data.has("level"):
 		data["level"] = 1
 	if not data.has("current_hp"):
@@ -83,8 +116,68 @@ static func save_game(slot: int, data: Dictionary) -> bool:
 	return true
 
 
+## Valida el formato de timestamp (ISO-8601 estricto o epoch numérico positivo)
+static func _validate_timestamp(ts: Variant) -> bool:
+	if ts is int or ts is float:
+		return int(ts) > 0
+		
+	if not (ts is String):
+		return false
+		
+	var s: String = (ts as String).strip_edges()
+	if s.length() < 10:
+		return false
+		
+	var regex := RegEx.new()
+	var err := regex.compile("^(\\d{4})-(\\d{2})-(\\d{2})([T ](\\d{2}):(\\d{2}):(\\d{2})(\\.\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})?$")
+	if err != OK:
+		return false
+	var m := regex.search(s)
+	if m == null:
+		return false
+		
+	var year := int(m.get_string(1))
+	var month := int(m.get_string(2))
+	var day := int(m.get_string(3))
+	
+	if year < 1970 or year > 2100:
+		return false
+	if month < 1 or month > 12:
+		return false
+	if day < 1 or day > 31:
+		return false
+		
+	if m.get_string(5) != "":
+		var hour := int(m.get_string(5))
+		var minute := int(m.get_string(6))
+		var second := int(m.get_string(7))
+		if hour < 0 or hour > 23:
+			return false
+		if minute < 0 or minute > 59:
+			return false
+		if second < 0 or second > 59:
+			return false
+			
+	return true
+
+
+## Valida el esquema de versión reconocido (SemVer con prefijo 1.)
+static func _validate_version(ver: Variant) -> bool:
+	if not (ver is String):
+		return false
+	var s: String = (ver as String).strip_edges()
+	if s.is_empty():
+		return false
+	if not s.begins_with(SCHEMA_VERSION_PREFIX):
+		return false
+	var regex := RegEx.new()
+	if regex.compile("^1\\.\\d+\\.\\d+(-[a-zA-Z0-9_\\.\\-]+)?$") != OK:
+		return false
+	return regex.search(s) != null
+
+
 ## Comprueba si un diccionario cumple rigurosamente con el esquema semántico del proyecto
-static func validate_save_dict(data: Variant) -> bool:
+static func validate_save_dict(data: Variant, expected_slot: int = -1) -> bool:
 	if not (data is Dictionary):
 		return false
 	var dict: Dictionary = data
@@ -97,25 +190,28 @@ static func validate_save_dict(data: Variant) -> bool:
 	var slot_num: int = int(dict["save_slot"])
 	if slot_num < 1 or slot_num > 3:
 		return false
-		
-	if not dict.has("version") or not (dict["version"] is String):
-		return false
-	var ver: String = dict["version"].strip_edges()
-	if ver.is_empty() or not ver.begins_with(SCHEMA_VERSION_PREFIX):
+	if expected_slot != -1 and slot_num != expected_slot:
 		return false
 		
-	if not dict.has("timestamp") or not (dict["timestamp"] is String):
-		return false
-	var ts: String = dict["timestamp"].strip_edges()
-	if ts.length() < 10: # Longitud mínima para YYYY-MM-DD
+	if not dict.has("version") or not _validate_version(dict["version"]):
 		return false
 		
-	# --- 2. Verificación de Estado Jugable Mínimo ---
+	if not dict.has("timestamp") or not _validate_timestamp(dict["timestamp"]):
+		return false
+		
+	# --- 2. Verificación de Estado Jugable Mínimo y Clase Canónica ---
 	if not dict.has("character_class") or not (dict["character_class"] is String):
 		return false
 	var ch_class: String = dict["character_class"].strip_edges()
 	if not VALID_CLASSES.has(ch_class):
 		return false
+		
+	if dict.has("character_class_id"):
+		if not (dict["character_class_id"] is int or dict["character_class_id"] is float):
+			return false
+		var cid: int = int(dict["character_class_id"])
+		if not CANONICAL_CLASSES.has(cid) or CANONICAL_CLASSES[cid] != ch_class:
+			return false
 		
 	if not dict.has("level") or not (dict["level"] is int or dict["level"] is float):
 		return false
@@ -123,20 +219,19 @@ static func validate_save_dict(data: Variant) -> bool:
 	if level < 1 or level > 99:
 		return false
 		
+	# --- 3. Verificación de Campos Obligatorios de HP ---
 	if not dict.has("current_hp") or not (dict["current_hp"] is int or dict["current_hp"] is float):
 		return false
-	var current_hp: int = int(dict["current_hp"])
-	if current_hp < 1:
+	if not dict.has("max_hp") or not (dict["max_hp"] is int or dict["max_hp"] is float):
 		return false
-		
-	# --- 3. Verificaciones de consistencia de rangos ---
-	if dict.has("max_hp"):
-		if not (dict["max_hp"] is int or dict["max_hp"] is float):
-			return false
-		var max_hp: int = int(dict["max_hp"])
-		if max_hp < current_hp:
-			return false
+	var current_hp: int = int(dict["current_hp"])
+	var max_hp: int = int(dict["max_hp"])
+	if current_hp < 1 or max_hp < 1:
+		return false
+	if max_hp < current_hp:
+		return false
 			
+	# --- 4. Verificaciones de consistencia adicionales ---
 	if dict.has("current_exp"):
 		if not (dict["current_exp"] is int or dict["current_exp"] is float):
 			return false
@@ -148,6 +243,9 @@ static func validate_save_dict(data: Variant) -> bool:
 
 ## Evalúa detalladamente el estado del archivo de guardado en el slot indicado
 static func evaluate_save_status(slot: int) -> SaveStatus:
+	if slot < 1 or slot > 3:
+		return SaveStatus.SEMANTICALLY_INVALID
+		
 	var path := get_save_path(slot)
 	if not FileAccess.file_exists(path):
 		return SaveStatus.FILE_MISSING
@@ -167,7 +265,7 @@ static func evaluate_save_status(slot: int) -> SaveStatus:
 	if error != OK:
 		return SaveStatus.JSON_SYNTAX_ERROR
 		
-	if not validate_save_dict(json.data):
+	if not validate_save_dict(json.data, slot):
 		return SaveStatus.SEMANTICALLY_INVALID
 		
 	return SaveStatus.VALID

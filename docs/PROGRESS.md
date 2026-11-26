@@ -97,12 +97,17 @@ Formato estándar de entrada:
   - Soporte de controles en `InputManager`: mapeo explícito de acciones de interfaz (`ui_accept`, `ui_cancel`, `ui_down`, `ui_up`) tanto para teclado como para gamepad.
   - Integrada la textura original de título `ui_title.png` extraída del JAR.
   - Aislamiento estricto de guardado en `SaveManager`: soporte para `user://test_saves/` independiente de `user://saves/` de producción mediante `set_save_dir()`, `reset_save_dir()`, `get_save_dir()` y limpieza protegida con `clean_test_saves_dir()`.
-  - Validación semántica rigurosa en `SaveManager` con discriminación de 5 estados (`SaveStatus`: `FILE_MISSING`, `FILE_EMPTY`, `JSON_SYNTAX_ERROR`, `SEMANTICALLY_INVALID`, `VALID`) auditando metadatos (`save_slot`, `version`, `timestamp`) y estado de juego (`character_class`, `level`, `current_hp`, `max_hp`).
+  - Validación semántica rigurosa en `SaveManager` con discriminación de 5 estados (`SaveStatus`: `FILE_MISSING`, `FILE_EMPTY`, `JSON_SYNTAX_ERROR`, `SEMANTICALLY_INVALID`, `VALID`) auditando:
+    - Metadatos obligatorios: `save_slot` (rango 1..3 y coincidencia estricta con la ranura solicitada), `version` (SemVer 1.x reconocido) y `timestamp` (formato ISO-8601 estricto o epoch numérico positivo).
+    - Estado de juego y campos de HP obligatorios: `level` (1..99), `current_hp` ($\ge 1$) y `max_hp` ($\ge current\_hp$) como campos indispensables.
+    - Mapeo canónico de clases verificado contra ingeniería inversa del MIDlet J2ME original (`reverse/decompiled/dq.java`, `t/c.tdf` y `hero/h0..h5`): 0: Guerrero, 1: Asesino, 2: Caballero, 3: Pistolero, 4: Gunblader, 5: Elemental. Rechazo estricto de clases inventadas y de discrepancias entre nombre de clase y `character_class_id`.
   - Protección del generador de cobertura `tools/update_coverage.py`: validación de unicidad de IDs, copias de seguridad `.bak` automáticas, rechazo con código 1 ante duplicados y protección de filas manuales, verificado mediante `tests/test_coverage_updater.py`.
 - **Cómo se verificó:**
-  - Batería de pruebas automatizadas y de seguridad `godot/scenes/TestMainMenu.tscn` (`scripts/test_main_menu.gd`): **69/69 aserciones aprobadas (100% PASS, 0 FAIL)** en modo headless y ventana.
-  - Prueba de protección de datos reales: creación de archivo canario en `user://saves/` demostrando que permanece 100% intacto e inalterado antes, durante y después de toda la suite.
-  - Pruebas del esquema semántico de guardado cubriendo los 5 estados, tipos incorrectos, valores fuera de rango, inconsistencias de HP y versiones incompatibles.
+  - Batería de pruebas automatizadas y de seguridad `godot/scenes/TestMainMenu.tscn` (`scripts/test_main_menu.gd`): **87/87 aserciones aprobadas (100% PASS, 0 FAIL)** en modo headless y ventana.
+  - Prueba de protección de datos reales y seguridad ante archivos preexistentes:
+    - La prueba centinela detecta archivos preexistentes en `user://saves/` y nunca los sobrescribe ni los elimina al finalizar la suite.
+    - Demostración automatizada en el bloque `PreExistingCanary_Protection` garantizando que los archivos del usuario permanecen 100% inalterados.
+  - Pruebas del esquema semántico de guardado cubriendo los 5 estados, tipos incorrectos, valores fuera de rango, HP faltante, inconsistencias de HP, formatos de timestamp, versiones SemVer, mismatch de slots y las 6 clases canónicas originales.
   - Pruebas de selección cronológica por metadatos de timestamps y descarte de slots corruptos.
   - Pruebas de Managers (`DisplayManager` y `ProfileManager`): modos de ventana, resoluciones, vsync, perfiles y multiplicadores de partículas.
   - Pruebas de entrada simulada diferenciadas por software:
